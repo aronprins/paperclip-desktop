@@ -1,3 +1,5 @@
+import { githubSignedCopilotFile, verifySignedCopilot } from "./copilot-macos.mjs";
+import { verifyWorkspaceRecovery } from "./workspace-recovery.mjs";
 import { spawnSync } from "node:child_process";
 import { closeSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
@@ -71,6 +73,13 @@ function codesignMetadata(target) {
   const teamIdentifier = lines.find((line) => line.startsWith("TeamIdentifier="))?.replace(/^TeamIdentifier=/, "") || null;
   const identifier = lines.find((line) => line.startsWith("Identifier="))?.replace(/^Identifier=/, "") || null;
 
+  if (githubSignedCopilotFile(target)) {
+    if (authority !== "Developer ID Application: GitHub (VEKTX9H2N7)" || teamIdentifier !== "VEKTX9H2N7" ||
+        !lines.some(line => line.startsWith("Timestamp="))) {
+      throw new Error(`Invalid GitHub signature on ${target}`);
+    }
+    return { authority, teamIdentifier, identifier };
+  }
   if (expectedIdentity && authority !== expectedIdentity) {
     throw new Error(`Unexpected signing identity for ${target}: ${authority ?? "missing"} != ${expectedIdentity}`);
   }
@@ -156,6 +165,21 @@ function verifyBundledNativeArchitectures(nodeBinary, targets) {
 }
 
 function isDormantAlternateArchBinary(target, expectedArchitectures) {
+  // The runner selects its executable by platform and process.arch. Both
+  // binaries ship in each app. Validate both against their directory names.
+  const runner = target.match(/\/dist\/vendor\/paperclip-runner\/bin\/darwin-(x64|arm64)\/paperclip-runnerd$/);
+  if (runner) {
+    const declared = runner[1] === "x64" ? "x86_64" : "arm64";
+    if (!machOArchitectures(target).includes(declared)) throw Error(`Incorrect runner architecture: ${target}`);
+    return !expectedArchitectures.includes(declared);
+  }
+  // GitHub may also ship the alternate rg and tgrep architectures.
+  const tool = target.match(/\/provider-assets\/copilot\/darwin-(x64|arm64)\/distribution\/(?:ripgrep|tgrep)\/bin\/darwin-(x64|arm64)\/(?:rg|tgrep)$/);
+  if (tool && tool[1] !== tool[2]) {
+    const declared = tool[2] === "x64" ? "x86_64" : "arm64";
+    if (!machOArchitectures(target).includes(declared)) throw Error(`Incorrect vendor architecture: ${target}`);
+    return true;
+  }
   if (expectedArchitectures.includes("x86_64")) return false;
   return (
     target.includes("/prebuilds/darwin-x64/") ||
@@ -173,6 +197,7 @@ function verifyServerRuntimeDependencies(appPath) {
   const serverDir = join(appPath, "Contents", "Resources", "app-server", "server");
   const packagePath = join(serverDir, "package.json");
   if (!existsSync(packagePath)) return null;
+  verifyWorkspaceRecovery(serverDir);
 
   const uiIndexPath = join(serverDir, "ui-dist", "index.html");
   if (!existsSync(uiIndexPath)) {
@@ -227,6 +252,10 @@ function collectChecks(appPath) {
   });
 
   const expectedArchitectures = nodeBinary ? machOArchitectures(nodeBinary) : [];
+  for (const arch of ["x64", "arm64"]) {
+    const runner = join(appPath, "Contents/Resources/app-server/server/dist/vendor/paperclip-runner/bin", "darwin-" + arch, "paperclip-runnerd");
+    if (!appServerMachOBinaries.includes(runner)) throw Error(`Missing native runner: ${runner}`);
+  }
   const architectureTargets = [
     ...postgresBinaries,
     ...nativeNodeModules,
@@ -247,7 +276,11 @@ function collectChecks(appPath) {
     ["appServerMachOBinary", appServerMachOBinaries],
   ];
 
-  const checks = {};
+  const copilot = verifySignedCopilot(join(appPath, "Contents/Resources/app-server/server"));
+  if (!expectedArchitectures.includes(copilot.target === "darwin-x64" ? "x86_64" : "arm64")) {
+    throw Error("Copilot target does not match packaged Node");
+  }
+  const checks = { copilot: [copilot] };
 
   for (const [label, targets] of namedChecks) {
     if (targets.length === 0) continue;
@@ -270,7 +303,7 @@ function collectChecks(appPath) {
 }
 
 const entries = walk(outputDir);
-const appBundles = entries.filter((entry) => entry.endsWith(".app") && !entry.includes("/Contents/Frameworks/"));
+const appBundles = entries.filter((entry) => entry.endsWith(".app") && !entry.includes(".app/"));
 const dmgArtifacts = entries.filter((entry) => entry.endsWith(".dmg") && !entry.includes(".app/"));
 const zipArtifacts = entries.filter((entry) => entry.endsWith(".zip") && !entry.includes(".app/"));
 
@@ -334,7 +367,7 @@ for (const zipPath of zipArtifacts) {
 
   try {
     run("ditto", ["-x", "-k", zipPath, extractDir]);
-    extractedApp = walk(extractDir).find((entry) => entry.endsWith(".app") && !entry.includes("/Contents/Frameworks/")) || null;
+    extractedApp = walk(extractDir).find((entry) => entry.endsWith(".app") && !entry.includes(".app/")) || null;
     if (!extractedApp) {
       throw new Error(`No .app bundle found inside ${zipPath}`);
     }

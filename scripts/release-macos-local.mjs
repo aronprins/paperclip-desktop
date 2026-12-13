@@ -10,6 +10,7 @@ import {
   readdirSync,
   readFileSync,
   readlinkSync,
+  renameSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -30,6 +31,7 @@ const PUBLISH_OWNER = "aronprins";
 const PUBLISH_REPO = "paperclip-desktop";
 
 const args = process.argv.slice(2);
+const appOnly = hasFlag("--app-only");
 
 function takeOption(name) {
   const index = args.indexOf(name);
@@ -274,14 +276,14 @@ function buildStagePackageJson() {
     description: rootPackageJson.description,
     author: rootPackageJson.author,
     homepage: rootPackageJson.homepage,
-    main: "dist/main.js",
+    main: appOnly ? "dist/local-test.js" : "dist/main.js",
     dependencies: runtimeDependencies,
   };
 }
 
 function buildStageConfig(arch) {
   return {
-    appId: APP_ID,
+    appId: appOnly ? APP_ID + ".localtest" : APP_ID,
     productName: PRODUCT_NAME,
     copyright: COPYRIGHT,
     afterPack: join(projectRoot, "scripts", "stage-after-pack.mjs"),
@@ -294,11 +296,6 @@ function buildStageConfig(arch) {
       "package.json",
     ],
     extraResources: [
-      {
-        from: "app-server/server",
-        to: "app-server/server",
-        filter: ["**/*"],
-      },
       {
         from: "app-server/node-bin",
         to: "app-server/node-bin",
@@ -327,6 +324,7 @@ function buildStageConfig(arch) {
       hardenedRuntime: true,
       gatekeeperAssess: false,
       notarize: false,
+      ...(appOnly ? { timestamp: "none" } : {}),
       entitlements: "build/entitlements.mac.plist",
       entitlementsInherit: "build/entitlements.mac.inherit.plist",
       signIgnore: [
@@ -386,7 +384,10 @@ function stageRuntimeFiles(stageAppDir, arch, stageRoot) {
   assertExists(nodeRuntimeDir, `Node runtime for mac-${arch}`);
 
   cpSync(desktopDistDir, join(stageAppDir, "dist"), { recursive: true });
-  cpSync(bundleServerDir, stageServerDir, { recursive: true });
+  // Clone the prepared payload on APFS. afterPack moves this private copy
+  // intact so electron-builder cannot filter out nested modules or dotfiles.
+  ensureDir(dirname(stageServerDir));
+  run("cp", ["-cR", bundleServerDir, stageServerDir]);
   cpSync(nodeRuntimeDir, stageNodeDir, { recursive: true });
   relativizeCopiedSymlinks(stageServerDir, bundleServerDir, stageServerDir);
   pruneNodeBinShims(stageServerDir);
@@ -439,6 +440,7 @@ function buildStage(stageAppDir, arch, signingInfo) {
       "--config",
       join(stageAppDir, "electron-builder.json"),
       "--mac",
+      ...(appOnly ? ["dir"] : []),
       `--${arch}`,
       "--publish",
       "never",
@@ -496,6 +498,13 @@ function buildArch(arch, outputRoot, keepStage, signingInfo) {
 
     const stageReleaseDir = join(stageAppDir, "release");
     assertExists(stageReleaseDir, `Release output for ${arch}`);
+    if (appOnly) {
+      ensureDir(outputRoot);
+      renameSync(stageReleaseDir, archOutputDir);
+      const bundle = join(archOutputDir, arch === "x64" ? "mac" : "mac-arm64", PRODUCT_NAME + ".app");
+      run("node", ["scripts/verify-local-app.mjs", bundle, arch]);
+      return { arch, outputDir: archOutputDir, stageRoot, artifacts: [bundle] };
+    }
     copyReleaseContents(stageReleaseDir, archOutputDir);
     removeGeneratedMetadata(archOutputDir);
     verifyStageArtifacts(archOutputDir, signingInfo);
@@ -533,7 +542,7 @@ function resolveArches() {
 
 function main() {
   const arches = resolveArches();
-  const outputRoot = resolve(projectRoot, takeOption("--output-root") || "release/local-macos");
+  const outputRoot = resolve(projectRoot, takeOption("--output-root") || (appOnly ? "release/local-test" : "release/local-macos"));
   const keepStage = hasFlag("--keep-stage");
   const skipInstall = hasFlag("--skip-install");
   const skipBuild = hasFlag("--skip-build");

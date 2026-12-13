@@ -6,6 +6,7 @@
  * into the app.
  */
 
+import { patchWorkspaceRecovery } from "./workspace-recovery.mjs";
 import { execFileSync } from "node:child_process";
 import {
   cpSync,
@@ -19,7 +20,8 @@ import {
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import {
   installDarwinEsbuildBinary,
@@ -44,12 +46,7 @@ if (!teamsCatalogVersion) {
   process.exit(1);
 }
 
-const serverBundleOverrides = {
-  ...(projectPkg.pnpm?.overrides ?? {}),
-  // cssstyle currently resolves a 5.x css-color release that trips
-  // Node 22's ERR_REQUIRE_ASYNC_MODULE path in the packaged runtime.
-  "@asamuzakjp/css-color": "4.1.2",
-};
+const serverBundleOverrides = projectPkg.pnpm.overrides;
 
 console.log(`[prepare-server] Target server version: @paperclipai/server@${serverVersion}`);
 console.log(
@@ -173,7 +170,12 @@ function promoteServerRuntimeDependencies(serverPkgDir, bundleServerDir) {
   // move: hoisted packages are already present, and nested packages must
   // overlay them because npm nested those versions intentionally.
   if (existsSync(serverNodeModules)) {
-    cpSync(serverNodeModules, bundleNodeModules, { recursive: true, force: true });
+    // Both install trees have generated .bin links. Node 24 cannot merge
+    // conflicting shim directories, and the packaged server never uses them.
+    cpSync(serverNodeModules, bundleNodeModules, {
+      recursive: true, force: true, verbatimSymlinks: true,
+      filter: source => source !== path.join(serverNodeModules, ".bin"),
+    });
   }
 
   const missing = dependencies.filter((dependency) => {
@@ -218,16 +220,10 @@ for (const arch of targetArches) {
 
   execFileSync(
     "npm",
-    ["install", "--production", `--os=${nodePlatform}`, `--cpu=${arch}`, `--arch=${arch}`],
+    ["install", "--omit=dev", "--no-audit", "--no-fund", "--ignore-scripts", `--os=${nodePlatform}`, `--cpu=${arch}`],
     {
       cwd: stagingDir,
       stdio: "inherit",
-      env: {
-        ...process.env,
-        npm_config_arch: arch,
-        npm_config_platform: nodePlatform,
-        npm_config_target_arch: arch,
-      },
     },
   );
 
@@ -236,15 +232,44 @@ for (const arch of targetArches) {
 
   const serverPkgDir = path.join(stagingDir, "node_modules", "@paperclipai", "server");
 
+  // npm runs install scripts with the host architecture even for --cpu.
+  // Hydrate only the target's PostgreSQL and use upstream's pinned Copilot extractor.
+  const pgInstall = path.join(stagingDir, "node_modules", "@embedded-postgres", `${platform}-${arch}`, "scripts", "hydrate-symlinks.js");
+  if (existsSync(pgInstall)) execFileSync(process.execPath, [pgInstall], { cwd: path.dirname(path.dirname(pgInstall)) });
+  const { COPILOT_DISTRIBUTIONS, materializePinnedCopilotBinary } = await import(
+    pathToFileURL(path.join(serverPkgDir, "dist/materialize-copilot-binary.mjs"))
+  );
+  const target = `${platform}-${arch}`;
+  if (COPILOT_DISTRIBUTIONS[target]) {
+    const require = createRequire(path.join(serverPkgDir, "package.json"));
+    const packageRoot = path.dirname(require.resolve(COPILOT_DISTRIBUTIONS[target].packageName));
+    const targetDirectory = path.join(bundleServerDir, "provider-assets/copilot", target);
+    mkdirSync(targetDirectory, { recursive: true });
+    const result = materializePinnedCopilotBinary({ packageRoot, platform, architecture: arch, targetDirectory });
+    const { COPILOT_CLOSURE_SHA256 } = await import(
+      pathToFileURL(path.join(serverPkgDir, "dist/vendor/paperclip-runner/drivers/acpx/copilot-closure-pins.js"))
+    );
+    if (result.closureSha256 !== COPILOT_CLOSURE_SHA256[target]) throw new Error("Copilot closure mismatch");
+  }
+
   cpSync(path.join(serverPkgDir, "dist"), path.join(bundleServerDir, "dist"), { recursive: true });
   cpSync(path.join(serverPkgDir, "package.json"), path.join(bundleServerDir, "package.json"));
+  patchWorkspaceRecovery(bundleServerDir);
 
   const skillsSrc = path.join(serverPkgDir, "skills");
   if (existsSync(skillsSrc)) {
     cpSync(skillsSrc, path.join(bundleServerDir, "skills"), { recursive: true });
   }
 
-  cpSync(path.join(stagingDir, "node_modules"), path.join(bundleServerDir, "node_modules"), { recursive: true });
+  // The server package already contains its matching production UI.
+  const ui = path.join(serverPkgDir, "ui-dist");
+  if (existsSync(path.join(ui, "index.html"))) {
+    cpSync(ui, path.join(bundleServerDir, "ui-dist"), { recursive: true });
+  }
+  cpSync(path.join(stagingDir, "node_modules"), path.join(bundleServerDir, "node_modules"), {
+    recursive: true, verbatimSymlinks: true,
+    filter: source => source !== serverPkgDir && source !== path.join(stagingDir, "node_modules", "@github", `copilot-${target}`),
+  });
   promoteServerRuntimeDependencies(serverPkgDir, bundleServerDir);
   rmSync(path.join(bundleServerDir, "node_modules", ".bin"), { recursive: true, force: true });
 
@@ -279,6 +304,7 @@ for (const arch of targetArches) {
   console.log(`[prepare-server] Scanning ${variant} bundle for Finder duplicate files...`);
   removeFinderDuplicates(bundleDir);
   validateMigrations(bundleServerDir);
+  rmSync(stagingDir, { recursive: true, force: true });
 }
 
 const NODE_VERSION = "v24.21.0";

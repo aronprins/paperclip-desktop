@@ -124,7 +124,7 @@ Local machine:
 
 - macOS
 - Xcode command line tools
-- `pnpm`
+- Node.js 24.11 or later and pnpm 9.15.4
 - access to the Developer ID signing identity in Keychain
 - access to the App Store Connect API key for notarization monitoring if checking locally
 
@@ -155,38 +155,53 @@ xcrun notarytool history --keychain-profile paperclip-notary
 
 ## Step 1: Set Desktop And Upstream Versions
 
-Check the latest stable upstream server version:
+Desktop follows the stable Paperclip server version. Check the last published Desktop tag and its package metadata, the npm stable channel, and local and remote tags with `pnpm release:check`. The command prints the proposed version and exits nonzero until the pins match. Fetch the previous release tag if it is missing locally. Review draft releases separately. Never replace an existing release tag.
 
-```bash
-npm view @paperclipai/server version
-```
+- For the first aligned release, Desktop 3.2.15 upgrades directly to 2026.1207.0.
+- For a Desktop-only hotfix, keep the same server and increment the Desktop patch. Set `DESKTOP_HOTFIX_REASON` and record it in the checklist. If an upstream patch would reuse that number, take the next free higher patch for Desktop and record the reason. Return to exact matching at the next upstream date.
+- Always state the bundled Paperclip version in release notes. Avoid prerelease suffixes and build metadata for stable fixes. An intentional rollback requires a separate data recovery review.
 
-This is a release gate, not informational output.
-
-If the npm version is newer than the version currently pinned in
-`package.json`, stop and update the release to use the latest stable upstream
-version before building artifacts. For a normal stable release, that means
-bumping the desktop version, updating `devDependencies.@paperclipai/server`,
-running `pnpm install`, and rebuilding from that updated commit.
-
-Only ship an older upstream version intentionally, for example for a rollback or
-emergency hotfix, and call that out in the release notes/checklist.
-
-Set the desktop app version and the upstream Paperclip version:
+Before building, check git status, the two tracked macOS entitlement files, icons, free space, signing identity, and current Apple agreements. Review upstream upgrade notes since the bundled version and check npm overrides against the production runtime. Check that the matching server UI and teams catalog exist. Recheck npm stable before building.
 
 ```bash
 pnpm pkg set "version=<DESKTOP_VERSION>"
 pnpm pkg set "devDependencies.@paperclipai/server=<UPSTREAM_VERSION>"
+pnpm pkg set "devDependencies.@paperclipai/teams-catalog=<UPSTREAM_VERSION>"
 pnpm install
+pnpm install --frozen-lockfile
+pnpm release:check
+pnpm test:connections
+pnpm test:release-safety
 ```
 
-Confirm the package metadata and lockfile moved cleanly:
+Check the lockfile for unexpected prereleases. The server preparation script uses a separate production npm install. Verify resolved versions and native assets in the built app.
+
+### Copilot signing check
+
+For production macOS builds, verify the upstream manifest and every file against the pinned platform digest before signing. Preserve GitHub's Developer ID on its signed components. Sign the bundled voice recorder, webview and ARM-only Foundry native modules with the Desktop identity and a secure timestamp. The staged runner and its sidecars use the resulting platform digest. The upstream manifest stays in the server directory for independent verification. Never edit npm-installed packages or the original prepared payload in place.
+
+The release verifier checks the original and signed manifests, both signer identities, the packaged bytes and the architecture of the vendor tools. Native smoke tests also call the runner’s installation verifier. On an upstream change, review the new distribution and qualification metadata before updating the approved digests or file list.
+
+### Local testing before staging
+
+`pnpm release:mac:local -- --app-only` creates local test apps in `release/local-test` with a separate bundle identifier, no update checks and no release timestamps. Open only the native build. It uses a dedicated `Paperclip Local Test` folder under Application Support by default. Explicit isolated smoke paths take precedence. These apps must never be published. Build normal release artifacts afresh after testing.
+
+### Existing user upgrade gate
+
+Run the old packaged app with isolated Electron user data and Paperclip home. Set `PAPERCLIP_DESKTOP_REQUIRE_ISOLATED_DATA=1` and both absolute overrides. Seed a company, process agent, issue, skill with known file contents, and saved connection. Stop the app and confirm PostgreSQL has shut down. Launch the new app with the same overrides. Confirm the pre-migration snapshot, migration completion, rendered UI, session, catalogs, records, skill contents and a harmless local run. Restart and recheck. Verify a separate recovery copy with the old app. Test the actual updater transition using final signed builds and a controlled private feed before publishing.
+
+The embedded server migrates automatically. Desktop snapshots the stopped instance under `PAPERCLIP_HOME/desktop-upgrades/<instance>/<target-server-version>` and includes connections.json when present. SHA-256 verification covers the instance tree, including PostgreSQL, local files, configuration, secrets and skill storage. Links inside projects, workspaces, company Claude prompt caches and Codex homes are preserved as links. External credential and cache targets are never copied or removed. External working copies and external storage need independent backups. Keep the snapshot private. Live databases, unsupported custom layouts and copy failures must stop the upgrade.
+
+On a later healthy launch, keep the snapshot until the user confirms that the data works. Only the verified upgrade snapshot is eligible for cleanup. Never remove regular backups. During a failure, keep both the snapshot and the current data. Do not start an old binary on migrated data. Migration 0415 moves skill contents out of the database.
+
+To recover, quit all writers, preserve the current data separately and restore into a new path on a trusted local volume with enough space.
 
 ```bash
-rg -n "\"version\": \"<DESKTOP_VERSION>\"|<UPSTREAM_VERSION>|canary" package.json pnpm-lock.yaml
+pnpm build
+node scripts/restore-upgrade.mjs "<backup-directory>" "<new-recovery-directory>"
 ```
 
-If you are intentionally shipping stable, there should be no lingering `canary` references in the Paperclip dependency graph.
+The command refuses an existing destination. Use the verified new directory as both `PAPERCLIP_HOME` and `PAPERCLIP_DESKTOP_USER_DATA_DIR` with the original instance ID, isolation guard and previous compatible app. Check records and storage before deciding on a permanent recovery. Reconcile any work created since the snapshot separately.
 
 ## Step 2: Build Signed Staged macOS Artifacts Locally
 
@@ -251,7 +266,11 @@ pnpm smoke:mac:packaged -- --app 'release/local-macos/arm64/mac-arm64/Paperclip 
 
 Do not treat Rosetta or another translation layer as native smoke coverage. A normal release machine only runs one of the two commands above; Step 4 uses a native GitHub-hosted runner for the other architecture.
 
-The smoke test creates temporary `userData` and `PAPERCLIP_HOME` directories, sets `PAPERCLIP_DESKTOP_REQUIRE_ISOLATED_DATA=1`, sanitizes inherited Electron runtime flags, waits for `Server listening on`, checks `/get-session`, `/api/skills/catalog`, and `/api/teams/catalog`, and fails if the packaged app logs a production Paperclip data path.
+The smoke test creates temporary `userData` and `PAPERCLIP_HOME` directories, sets `PAPERCLIP_DESKTOP_REQUIRE_ISOLATED_DATA=1`, sanitizes inherited Electron runtime flags, waits for server startup, checks the UI, `/api/health`, `/api/auth/get-session`, `/api/skills/catalog`, and `/api/teams/catalog`, and fails if the packaged app logs a production Paperclip data path.
+
+The same command starts the bundled server twice in another disposable home. It seeds a workspace with autostart enabled and a missing working directory. Require one reported restart failure, a stopped service, an unchanged autostart preference and a healthy server. This covers the 2026.1207.0 race between process failure and database persistence.
+
+When upgrading Paperclip, review the pinned hashes in `scripts/workspace-recovery.mjs`. Run `node scripts/smoke-workspace-recovery.mjs <unpatched-server-directory>` with the matching Node runtime. Remove the patch and its packaging checks once upstream handles the failure correctly. Keep the regression test.
 
 Do not submit or publish until both architectures have passed this smoke test on matching native hardware, either locally or through the workflow in Step 4.
 

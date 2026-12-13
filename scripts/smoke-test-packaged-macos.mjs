@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdtempSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import os from "node:os";
@@ -8,7 +8,7 @@ import path from "node:path";
 
 const args = process.argv.slice(2);
 const appPath = takeOption("--app");
-const timeoutMs = Number.parseInt(takeOption("--timeout-ms") || "90000", 10);
+const timeoutMs = Number.parseInt(takeOption("--timeout-ms") || "300000", 10);
 const keepData = hasFlag("--keep-data");
 
 if (!appPath) {
@@ -38,12 +38,21 @@ try {
   console.log(`[smoke-macos] Isolated PAPERCLIP_HOME: ${paperclipHome}`);
 } finally {
   await stopChild();
+  if (existsSync(path.join(paperclipHome, "instances/default/db/postmaster.pid"))) {
+    throw new Error(`PostgreSQL may still be running. Preserved ${tempRoot}`);
+  }
   if (!keepData) {
     rmSync(tempRoot, { recursive: true, force: true });
   } else {
     console.log(`[smoke-macos] Kept smoke-test data: ${tempRoot}`);
   }
 }
+
+// Exercise the exact packaged runtime in a separate disposable instance.
+const runtime = path.resolve(path.dirname(executablePath), "../Resources/app-server");
+execFileSync(path.join(runtime, "node-bin/node"), [
+  path.join(import.meta.dirname, "smoke-workspace-recovery.mjs"), path.join(runtime, "server"),
+], { stdio: "inherit" });
 
 function takeOption(name) {
   const index = args.indexOf(name);
@@ -161,7 +170,11 @@ function handleOutput(chunk, resolve, reject, timeout) {
 }
 
 async function verifyServerEndpoints(url) {
-  await requestOk(`${url}/get-session`);
+  const health = await fetch(`${url}/api/health`, { signal: AbortSignal.timeout(10000) });
+  if (!health.ok || (await health.json()).status !== "ok") throw new Error("Server is not ready");
+  const ui = await fetch(url, { signal: AbortSignal.timeout(10000) });
+  if (!ui.ok || !(await ui.text()).includes('id="root"')) throw new Error("Missing packaged UI");
+  await requestOk(`${url}/api/auth/get-session`);
   await requestNonEmptyJsonArray(`${url}/api/skills/catalog`);
   await requestNonEmptyJsonArray(`${url}/api/teams/catalog`);
 }
@@ -242,10 +255,11 @@ async function stopChild() {
   child.kill("SIGTERM");
   const stopped = await Promise.race([
     exited.then(() => true),
-    new Promise((resolve) => setTimeout(() => resolve(false), 5_000)),
+    new Promise((resolve) => setTimeout(() => resolve(false), 75_000).unref()),
   ]);
   if (!stopped && child.exitCode === null && child.signalCode === null) {
     child.kill("SIGKILL");
+    throw new Error(`Shutdown timed out. Preserved ${tempRoot}`);
   }
 }
 

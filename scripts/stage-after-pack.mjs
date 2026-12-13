@@ -1,3 +1,4 @@
+import { signCopilot } from "./copilot-macos.mjs";
 import { execFileSync } from "node:child_process";
 import {
   closeSync,
@@ -8,6 +9,7 @@ import {
   readSync,
   readdirSync,
   readlinkSync,
+  renameSync,
   rmSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
@@ -84,36 +86,6 @@ function removeFinderMetadata(root) {
   });
 }
 
-function clearExtendedAttributeBatch(paths) {
-  if (paths.length === 0) {
-    return;
-  }
-
-  try {
-    execFileSync("xattr", ["-c", ...paths], { stdio: "ignore" });
-  } catch {
-    // Best effort only.
-  }
-}
-
-function clearExtendedAttributes(root) {
-  let batch = [root];
-
-  walkBundleEntries(root, (full, _entry, stat) => {
-    if (stat.isSymbolicLink()) {
-      return;
-    }
-
-    batch.push(full);
-    if (batch.length >= 100) {
-      clearExtendedAttributeBatch(batch);
-      batch = [];
-    }
-  });
-
-  clearExtendedAttributeBatch(batch);
-}
-
 function stripBundleMetadata(appPath) {
   removeBrokenSymlinks(join(appPath, "Contents"));
 
@@ -124,7 +96,7 @@ function stripBundleMetadata(appPath) {
   }
 
   removeFinderMetadata(appPath);
-  clearExtendedAttributes(appPath);
+  execFileSync("xattr", ["-cr", appPath]);
 }
 
 function dereferenceSymlinks(dir) {
@@ -163,22 +135,11 @@ function dereferenceSymlinks(dir) {
   }
 }
 
-function copyServerNodeModules(context, appServerPath) {
-  const source = join(context.packager.projectDir, "app-server", "server", "node_modules");
-  const target = join(appServerPath, "server", "node_modules");
-
-  if (!existsSync(source)) {
-    throw new Error(`Missing staged server node_modules at ${source}`);
-  }
-
-  rmSync(target, { recursive: true, force: true });
-  cpSync(source, target, {
-    recursive: true,
-    dereference: true,
-    preserveTimestamps: true,
-  });
-  dereferenceSymlinks(target);
-  removeBrokenSymlinks(target);
+function moveServer(context, appServerPath) {
+  const source = join(context.packager.projectDir, "app-server", "server");
+  const target = join(appServerPath, "server");
+  renameSync(source, target);
+  dereferenceSymlinks(join(target, "node_modules"));
 }
 
 function isMachOBinary(target) {
@@ -231,16 +192,25 @@ function collectSignableBinaries(dir, out = []) {
   return out;
 }
 
-function signTarget(target, identity, entitlements) {
+function signTarget(target, identity, entitlements, localTest) {
   const args = ["--force", "--options", "runtime"];
-  args.push("--timestamp");
+  args.push(localTest ? "--timestamp=none" : "--timestamp");
   args.push("--sign", identity);
   if (entitlements) {
     args.push("--entitlements", entitlements);
   }
   args.push(target);
 
-  execFileSync("codesign", args, { stdio: "inherit" });
+  for (let attempt = 1; ; attempt++) {
+    try {
+      execFileSync("codesign", args, { stdio: ["ignore", "inherit", "pipe"] });
+      return;
+    } catch (error) {
+      // Retry transient Apple timestamp failures without ever disabling timestamps.
+      if (localTest || attempt >= 3 || !/timestamp/i.test(String(error.stderr))) throw error;
+      console.warn(`Retrying Apple timestamp for ${target} (attempt ${attempt + 1})`);
+    }
+  }
 }
 
 export default async function afterPack(context) {
@@ -262,14 +232,13 @@ export default async function afterPack(context) {
     throw new Error("staged macOS release signing requires APPLE_CODESIGN_IDENTITY or CSC_NAME.");
   }
 
+  moveServer(context, appServerPath);
   stripBundleMetadata(appPath);
 
-  if (!existsSync(appServerPath)) {
-    return;
+  const localTest = context.packager.appInfo.id === "com.paperclipai.app.localtest";
+  if (!localTest) {
+    signCopilot(join(appServerPath, "server"), file => signTarget(file, signingIdentity, undefined, false));
   }
-
-  copyServerNodeModules(context, appServerPath);
-
   const signableBinaries = collectSignableBinaries(appServerPath).sort((left, right) => {
     const leftIsLibrary = left.path.endsWith(".dylib") || left.path.endsWith(".node") || left.path.endsWith(".bare");
     const rightIsLibrary = right.path.endsWith(".dylib") || right.path.endsWith(".node") || right.path.endsWith(".bare");
@@ -281,8 +250,11 @@ export default async function afterPack(context) {
   });
 
   for (const { path: target, mode } of signableBinaries) {
+    // The complete Copilot tree was already verified and sealed above.
+    if (target.startsWith(join(appServerPath, "server/provider-assets/copilot") + "/")) continue;
     const isLibrary = target.endsWith(".dylib") || target.endsWith(".node") || target.endsWith(".bare");
     const needsEntitlements = !isLibrary && (mode & 0o111) !== 0;
-    signTarget(target, signingIdentity, needsEntitlements ? inheritedEntitlements : undefined);
+    signTarget(target, signingIdentity, needsEntitlements ? inheritedEntitlements : undefined,
+      context.packager.appInfo.id === "com.paperclipai.app.localtest");
   }
 }

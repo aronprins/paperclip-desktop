@@ -18,6 +18,7 @@ import net from "node:net";
 import path from "node:path";
 import treeKill from "tree-kill";
 import { checkForUpdatesFromMenu, initAutoUpdater } from "./updater";
+import { prepareUpgrade } from "./upgrade-backup";
 import { getLauncherHtml } from "./launcher-html";
 import { handleSwipeNavigation } from "./navigation-gestures";
 import {
@@ -53,7 +54,7 @@ import type {
 // ---------------------------------------------------------------------------
 
 const PREFERRED_PORT = 3100;
-const SERVER_STARTUP_TIMEOUT_MS = 60_000;
+const SERVER_STARTUP_TIMEOUT_MS = 300_000;
 const POLL_INTERVAL_MS = 400;
 const PID_FILE_NAME = "paperclip-electron.pid";
 const LOCAL_SERVER_HEALTH_POLL_INTERVAL_MS = 30_000;
@@ -217,28 +218,18 @@ async function findFreePort(startPort: number): Promise<number> {
   throw new Error(`No free port found in range ${startPort}-${startPort + 99}`);
 }
 
-function waitForPort(port: number, timeoutMs: number): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const deadline = Date.now() + timeoutMs;
-
-    const tryConnect = () => {
-      if (Date.now() > deadline) {
-        reject(new Error(`Server did not start within ${timeoutMs}ms`));
-        return;
-      }
-
-      const sock = net.createConnection({ port, host: "127.0.0.1" }, () => {
-        sock.destroy();
-        resolve();
-      });
-
-      sock.on("error", () => {
-        setTimeout(tryConnect, POLL_INTERVAL_MS);
-      });
-    };
-
-    tryConnect();
-  });
+async function waitForReady(port: number, child: ChildProcess, bootId: number) {
+  const deadline = Date.now() + SERVER_STARTUP_TIMEOUT_MS;
+  const origin = `http://127.0.0.1:${port}`;
+  while (Date.now() < deadline) {
+    if (bootId !== bootSequence || child.exitCode !== null || child.signalCode !== null) {
+      throw new Error("Local server stopped during startup.");
+    }
+    const result = await probeLocalServerHealth({ origin, timeoutMs: 3000 });
+    if (result.ok) return;
+    await new Promise(resolve => setTimeout(resolve, POLL_INTERVAL_MS));
+  }
+  throw new Error("Timed out waiting for Paperclip to complete startup recovery.");
 }
 
 function findNodeBinary(): string {
@@ -460,11 +451,10 @@ function resolveTeamsCatalogDir(root: string): string {
     : path.join(root, "node_modules", "@paperclipai", "teams-catalog");
 }
 
-function startServer(port: number): ChildProcess {
+function startServer(port: number, paperclipHome: string): ChildProcess {
   const root = getAppRoot();
   const isWindows = process.platform === "win32";
   const enrichedPath = resolveShellPath();
-  const paperclipHome = resolvePaperclipHome();
   const teamsCatalogDir = resolveTeamsCatalogDir(root);
   console.log(`Using PAPERCLIP_HOME: ${paperclipHome}`);
 
@@ -477,6 +467,7 @@ function startServer(port: number): ChildProcess {
           NODE_ENV: "production",
           PORT: String(port),
           PAPERCLIP_HOME: paperclipHome,
+          PAPERCLIP_CONFIG: path.join(paperclipHome, "instances", process.env.PAPERCLIP_INSTANCE_ID?.trim() || "default", "config.json"),
           PAPERCLIP_TEAMS_CATALOG_DIR: teamsCatalogDir,
           PAPERCLIP_MIGRATION_AUTO_APPLY: "true",
         },
@@ -491,6 +482,7 @@ function startServer(port: number): ChildProcess {
           NODE_ENV: "development",
           PORT: String(port),
           PAPERCLIP_HOME: paperclipHome,
+          PAPERCLIP_CONFIG: path.join(paperclipHome, "instances", process.env.PAPERCLIP_INSTANCE_ID?.trim() || "default", "config.json"),
           PAPERCLIP_TEAMS_CATALOG_DIR: teamsCatalogDir,
           PAPERCLIP_MIGRATION_AUTO_APPLY: "true",
         },
@@ -507,35 +499,36 @@ function startServer(port: number): ChildProcess {
   return child;
 }
 
-function killServer(): Promise<void> {
+async function killServer(): Promise<void> {
   stopLocalServerMonitor();
-  return new Promise((resolve) => {
-    if (!serverProcess?.pid) {
-      cleanupPidFile();
-      resolve();
-      return;
-    }
-
-    const pid = serverProcess.pid;
-    serverProcess = null;
-
-    treeKill(pid, "SIGTERM", () => {
-      cleanupPidFile();
-      resolve();
-    });
-  });
+  const child = serverProcess;
+  serverProcess = null;
+  await killChildProcess(child);
+  if (!serverProcess) cleanupPidFile();
 }
 
-function killChildProcess(processToKill: ChildProcess | null): Promise<void> {
+function killChildProcess(child: ChildProcess | null): Promise<void> {
+  if (!child?.pid || child.exitCode !== null || child.signalCode !== null) {
+    return Promise.resolve();
+  }
+  const pid = child.pid;
   return new Promise((resolve) => {
-    if (!processToKill?.pid) {
-      resolve();
+    const terminateTree = () => treeKill(pid, "SIGTERM", () => resolve());
+    if (process.platform === "win32") {
+      terminateTree();
       return;
     }
-
-    treeKill(processToKill.pid, "SIGTERM", () => {
+    // Let Paperclip stop PostgreSQL itself. Signalling both at once triggers
+    // the server's unexpected database exit recovery during shutdown.
+    const timeout = setTimeout(terminateTree, 60_000);
+    child.once("exit", () => {
+      clearTimeout(timeout);
       resolve();
     });
+    if (!child.kill("SIGTERM")) {
+      clearTimeout(timeout);
+      resolve();
+    }
   });
 }
 
@@ -1016,6 +1009,7 @@ async function reopenCurrentConnectionWindow(): Promise<boolean> {
   await replaceMainWindow(window);
   if (currentConnection.mode === "local_embedded") {
     initAutoUpdater(window);
+
   }
   return true;
 }
@@ -1068,8 +1062,16 @@ async function bootLocal(options: {
       return;
     }
 
+    sendBootStatus("database", "Checking and backing up local data before startup…", 10);
+    const home = resolvePaperclipHome();
+    const upgrade = await prepareUpgrade({
+      home, connections: getConnectionsFilePath(app.getPath("userData")),
+      env: process.env, cwd: getAppRoot(), version: resolveLocalServerVersion() ?? "",
+    });
+    if (bootId !== bootSequence) return;
+    if (upgrade.backup) console.log("Upgrade backup:", upgrade.backup);
     sendBootStatus("database", "Launching embedded PostgreSQL...", 15);
-    nextServerProcess = startServer(serverPort);
+    nextServerProcess = startServer(serverPort, home);
     trackServerProcess(nextServerProcess);
 
     const logFile = path.join(app.getPath("userData"), "server.log");
@@ -1104,7 +1106,7 @@ async function bootLocal(options: {
         updateProgress("database", "Running migrations...", 35);
       }
 
-      if (!serverListening && text.includes("Server listening on")) {
+      if (!serverListening && /Server (listening on|startup recovery complete on)/.test(text)) {
         serverListening = true;
         updateProgress("server", "Server is starting...", 55);
       }
@@ -1143,8 +1145,11 @@ async function bootLocal(options: {
     }, 2_000);
 
     updateProgress("server", "Waiting for server...", 45);
-    await waitForPort(serverPort, SERVER_STARTUP_TIMEOUT_MS);
-    clearInterval(progressInterval);
+    try {
+      await waitForReady(serverPort, nextServerProcess, bootId);
+    } finally {
+      clearInterval(progressInterval);
+    }
 
     if (bootId !== bootSequence) {
       if (shouldStopAttemptedServer(nextServerProcess, serverProcess)) {
@@ -1209,6 +1214,20 @@ async function bootLocal(options: {
     startLocalServerMonitor(new URL(startUrl).origin);
     closeLauncherWindow();
     initAutoUpdater(window);
+    // Cleanup is optional and must never turn a healthy launch into a failure.
+    void (async () => {
+      if (!(await upgrade.healthy()) || !upgrade.backup || window.isDestroyed()) return;
+      const { response } = await dialog.showMessageBox(window, {
+        type: "question", buttons: ["Keep backup", "Remove upgrade backup"],
+        defaultId: 0, cancelId: 0,
+        message: "Have you verified your data after the upgrade?",
+        detail: `Check your companies, tasks and skills before removing the pre-upgrade backup. Keep it if unsure.\n\n${upgrade.backup}`,
+      });
+      if (response === 1 && bootId === bootSequence && !window.isDestroyed() &&
+          (await probeLocalServerHealth({ origin: startUrl })).ok) {
+        await upgrade.removeConfirmedBackup();
+      }
+    })().catch(error => console.error("Upgrade backup retained:", error));
   } catch (error) {
     if (shouldStopAttemptedServer(nextServerProcess, serverProcess)) {
       await killChildProcess(nextServerProcess);
@@ -1682,6 +1701,10 @@ app.whenReady().then(async () => {
     platform: process.platform,
   });
 
+  const bundledVersion = resolveLocalServerVersion();
+  if (bundledVersion && bundledVersion !== app.getVersion()) {
+    app.setAboutPanelOptions({ applicationVersion: `${app.getVersion()} · Paperclip ${bundledVersion}` });
+  }
   killOrphanedServer();
   connectionStore = new ConnectionStore(getConnectionsFilePath(app.getPath("userData")));
   registerLauncherIpc();

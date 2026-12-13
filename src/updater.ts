@@ -50,8 +50,8 @@ let restartPromptVisible = false;
 export function initAutoUpdater(mainWindow: BrowserWindow): void {
   activeWindow = mainWindow;
 
-  if (!app.isPackaged) {
-    log.info("[updater] Skipping update check in dev mode");
+  if (!app.isPackaged || process.env.PAPERCLIP_DESKTOP_REQUIRE_ISOLATED_DATA === "1") {
+    log.info("[updater] Skipping update check in development or isolated mode");
     return;
   }
 
@@ -80,11 +80,11 @@ export function initAutoUpdater(mainWindow: BrowserWindow): void {
 export async function checkForUpdatesFromMenu(preferredWindow?: BrowserWindow | null): Promise<void> {
   activeWindow = preferredWindow ?? BrowserWindow.getFocusedWindow() ?? activeWindow;
 
-  if (!app.isPackaged) {
+  if (!app.isPackaged || process.env.PAPERCLIP_DESKTOP_REQUIRE_ISOLATED_DATA === "1") {
     await showDialog({
       type: "info",
       title: "Check for Updates",
-      message: "Update checks are only available in packaged builds.",
+      message: "Update checks are disabled in development and isolated builds.",
     });
     return;
   }

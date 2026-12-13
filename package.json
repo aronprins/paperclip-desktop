@@ -1,8 +1,8 @@
 {
   "name": "paperclip-desktop",
-  "version": "3.2.15",
+  "version": "2026.1207.0",
   "private": true,
-  "description": "Paperclip desktop application \u2014 Electron wrapper for the Paperclip server",
+  "description": "Paperclip desktop application — Electron wrapper for the Paperclip server",
   "author": {
     "name": "Aron Prins"
   },
@@ -19,7 +19,7 @@
     "smoke:mac:packaged": "node scripts/smoke-test-packaged-macos.mjs",
     "test:connections": "pnpm build && node --test test/connection-validate.test.mjs test/connection-preflight.test.mjs test/connection-profiles.test.mjs test/window-policy.test.mjs test/navigation-gestures.test.mjs test/local-server-lifecycle.test.mjs test/local-server-health.test.mjs",
     "test:prepare-release-assets:mac": "node --test test/prepare-macos-release-assets.test.mjs",
-    "test:release-safety": "pnpm build && node --test test/runtime-safety.test.mjs test/prepare-macos-release-assets.test.mjs test/esbuild-normalization.test.mjs",
+    "test:release-safety": "pnpm build && node --test test/runtime-safety.test.mjs test/prepare-macos-release-assets.test.mjs test/esbuild-normalization.test.mjs test/release-version.test.mjs test/upgrade-backup.test.mjs test/workspace-recovery.test.mjs",
     "release:mac:local": "node scripts/release-macos-local.mjs",
     "release:mac:local:x64": "node scripts/release-macos-local.mjs --arch x64",
     "release:mac:local:arm64": "node scripts/release-macos-local.mjs --arch arm64",
@@ -28,7 +28,8 @@
     "dist": "pnpm build && pnpm prepare-server && pnpm build-ui && electron-builder",
     "dist:mac": "node scripts/release-macos-local.mjs",
     "dist:win": "pnpm build && pnpm prepare-server && pnpm build-ui && electron-builder --win --publish never",
-    "dist:linux": "pnpm build && pnpm prepare-server && pnpm build-ui && electron-builder --linux --publish never"
+    "dist:linux": "pnpm build && pnpm prepare-server && pnpm build-ui && electron-builder --linux --publish never",
+    "release:check": "node scripts/release-version.mjs"
   },
   "dependencies": {
     "electron-log": "^5.2.0",
@@ -36,19 +37,16 @@
     "tree-kill": "^1.2.2"
   },
   "devDependencies": {
-    "@paperclipai/server": "2026.1001.0",
-    "@paperclipai/teams-catalog": "2026.824.0",
+    "@paperclipai/server": "2026.1207.0",
+    "@paperclipai/teams-catalog": "2026.1207.0",
     "electron": "^41.10.7",
     "electron-builder": "^26.15.7",
     "typescript": "^5.7.3"
   },
   "pnpm": {
     "overrides": {
-      "@anthropic-ai/sdk": "0.91.1",
       "@tootallnate/once": "2.0.1",
       "@xmldom/xmldom": "0.8.13",
-      "@hono/node-server": "1.19.17",
-      "better-auth": "1.7.2",
       "body-parser": "2.3.0",
       "brace-expansion@1.1.12": "1.1.18",
       "brace-expansion@1.1.13": "1.1.18",
@@ -57,17 +55,12 @@
       "brace-expansion@5.0.5": "5.0.9",
       "brace-expansion@5.0.6": "5.0.9",
       "defu": "6.1.7",
-      "dompurify": "3.4.14",
-      "esbuild": "0.28.2",
       "fast-uri": "3.1.6",
       "fast-xml-parser": "5.7.3",
       "form-data": "4.0.6",
-      "hono": "4.13.4",
       "ip-address": "10.5.0",
       "js-yaml": "4.3.1",
-      "kysely": "0.28.17",
       "lodash": "4.18.1",
-      "multer": "2.2.0",
       "path-to-regexp": "8.4.2",
       "qs": "6.15.2",
       "tar": "7.5.22",
@@ -75,15 +68,16 @@
       "undici@5.29.0": "6.28.0",
       "undici@6.25.0": "6.28.0",
       "undici@7.24.6": "7.29.0",
-      "undici@7.28.0": "7.29.0",
-      "ws": "8.21.3"
+      "undici@7.28.0": "7.29.0"
     },
     "onlyBuiltDependencies": [
       "@embedded-postgres/darwin-arm64",
       "@embedded-postgres/darwin-x64",
       "electron",
       "electron-winstaller",
-      "esbuild"
+      "esbuild",
+      "@paperclipai/server"
     ]
-  }
+  },
+  "packageManager": "pnpm@9.15.4"
 }
