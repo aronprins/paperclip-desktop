@@ -1,3 +1,4 @@
+import { checkProviders, isClaudeBinary, isPostgresAlias, preparePostgres } from "./macos-payload.mjs";
 import { signCopilot } from "./copilot-macos.mjs";
 import { execFileSync } from "node:child_process";
 import {
@@ -114,6 +115,7 @@ function dereferenceSymlinks(dir) {
 
     if (stat.isSymbolicLink()) {
       const target = readlinkSync(full);
+      if (isPostgresAlias(full, target)) continue;
       const resolved = target.startsWith("/") ? target : join(dirname(full), target);
       if (!existsSync(resolved)) {
         rmSync(full, { force: true });
@@ -139,6 +141,16 @@ function moveServer(context, appServerPath) {
   const source = join(context.packager.projectDir, "app-server", "server");
   const target = join(appServerPath, "server");
   renameSync(source, target);
+  const cpu = execFileSync("lipo", ["-archs", join(appServerPath, "node-bin/node")], { encoding: "utf8" }).trim();
+  if (!["x86_64", "arm64"].includes(cpu)) throw Error("Unexpected Node architecture: " + cpu);
+  const arch = cpu === "x86_64" ? "x64" : "arm64";
+  checkProviders(target, arch, dirname(source));
+  preparePostgres(target, arch);
+  // Drop build-time declarations and source maps only in the staged dependency
+  // tree. Leave the qualified provider assets and runner distribution intact.
+  walkBundleEntries(join(target, "node_modules"), (file, name, stat) => {
+    if (stat.isFile() && /\.(?:d\.ts|[cm]?js\.map|d\.ts\.map)$/.test(name)) rmSync(file);
+  });
   dereferenceSymlinks(join(target, "node_modules"));
 }
 
@@ -252,6 +264,7 @@ export default async function afterPack(context) {
   for (const { path: target, mode } of signableBinaries) {
     // The complete Copilot tree was already verified and sealed above.
     if (target.startsWith(join(appServerPath, "server/provider-assets/copilot") + "/")) continue;
+    if (isClaudeBinary(target)) continue;
     const isLibrary = target.endsWith(".dylib") || target.endsWith(".node") || target.endsWith(".bare");
     const needsEntitlements = !isLibrary && (mode & 0o111) !== 0;
     signTarget(target, signingIdentity, needsEntitlements ? inheritedEntitlements : undefined,

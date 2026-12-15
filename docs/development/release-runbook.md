@@ -176,6 +176,14 @@ pnpm test:release-safety
 
 Check the lockfile for unexpected prereleases. The server preparation script uses a separate production npm install. Verify resolved versions and native assets in the built app.
 
+### macOS updater size and provider checks
+
+Keep each staged and final ZIP below 1,000,000,000 bytes. This is a conservative packaging budget. The 2026.1207.0 Intel client crashed twice while Squirrel buffered a 1,322,658,353-byte ZIP. Test the actual update on a private feed even when the size check passes.
+
+The staging hook removes known obsolete platform packages left by npm underneath the bundled Claude and Codex wrappers. Both wrappers must resolve the server-pinned native versions. Preserve the qualified Anthropic signature and executable digest. Review new nested versions and digests before changing these checks. Keep PostgreSQL library aliases relative to the native library directory and include only the target CPU slice. Preserve remote Linux runner binaries.
+
+If a draft already reserves the proposed tag, record the reason in the release checklist and set `DESKTOP_HOTFIX_REASON` to advance to the next unused patch. Keep the upstream pins unchanged for a packaging-only replacement.
+
 ### Copilot signing check
 
 For production macOS builds, verify the upstream manifest and every file against the pinned platform digest before signing. Preserve GitHub's Developer ID on its signed components. Sign the bundled voice recorder, webview and ARM-only Foundry native modules with the Desktop identity and a secure timestamp. The staged runner and its sidecars use the resulting platform digest. The upstream manifest stays in the server directory for independent verification. Never edit npm-installed packages or the original prepared payload in place.

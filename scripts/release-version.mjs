@@ -23,6 +23,16 @@ export function nextVersion(desktop, bundled, stable, reason = "") {
   return `${year}.${day}.${patch + 1}`;
 }
 
+export function availableVersion(proposed, reason, taken) {
+  let version = proposed;
+  while (taken(version)) {
+    if (!reason.trim()) throw new Error("Release tag already exists. Set DESKTOP_HOTFIX_REASON to skip occupied patches.");
+    const [year, day, patch] = parts(version);
+    version = [year, day, patch + 1].join(".");
+  }
+  return version;
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const run = (cmd, ...args) => execFileSync(cmd, args, { encoding: "utf8" }).trim();
   const tag = run("gh", "release", "view", "--json", "tagName", "--jq", ".tagName");
@@ -32,11 +42,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const stable = run("npm", "view", server, "version");
   const current = JSON.parse(readFileSync("package.json", "utf8"));
   const reason = process.env.DESKTOP_HOTFIX_REASON?.trim();
-  const version = nextVersion(prev.version, prev.devDependencies[server], stable, reason);
+  const proposed = nextVersion(prev.version, prev.devDependencies[server], stable, reason);
+  const version = availableVersion(proposed, reason, candidate =>
+    run("git", "tag", "-l", "v" + candidate) ||
+    run("git", "ls-remote", "--tags", "origin", "refs/tags/v" + candidate));
   console.log(`Proposed Desktop ${version}, Paperclip ${stable}`);
-  if (run("git", "tag", "-l", "v" + version) || run("git", "ls-remote", "--tags", "origin", "refs/tags/v" + version)) {
-    throw new Error("Release tag already exists");
-  }
   if (current.version !== version || current.devDependencies[server] !== stable ||
       current.devDependencies["@paperclipai/teams-catalog"] !== stable || (version !== stable && !reason)) {
     throw new Error("Check Desktop, server and teams catalog pins. Set DESKTOP_HOTFIX_REASON for a mismatch.");

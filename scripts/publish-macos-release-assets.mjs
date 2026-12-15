@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { checkUpdateSize } from "./macos-payload.mjs";
 import { existsSync, readdirSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -132,6 +133,7 @@ export function publishMacosReleaseAssets({ mode, tag, inputDir, notesFile = nul
   }
 
   const assets = collectAssets(inputDir, mode);
+  for (const asset of assets) if (asset.endsWith(".zip")) checkUpdateSize(asset);
 
   if (mode === "staging") {
     ensureDraftRelease(tag, notesFile);

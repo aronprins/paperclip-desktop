@@ -1,3 +1,4 @@
+import { checkUpdateSize, checkProviders, isClaudeBinary } from "./macos-payload.mjs";
 import { githubSignedCopilotFile, verifySignedCopilot } from "./copilot-macos.mjs";
 import { verifyWorkspaceRecovery } from "./workspace-recovery.mjs";
 import { spawnSync } from "node:child_process";
@@ -73,6 +74,19 @@ function codesignMetadata(target) {
   const teamIdentifier = lines.find((line) => line.startsWith("TeamIdentifier="))?.replace(/^TeamIdentifier=/, "") || null;
   const identifier = lines.find((line) => line.startsWith("Identifier="))?.replace(/^Identifier=/, "") || null;
 
+  if (isClaudeBinary(target)) {
+    const expected = target.endsWith("darwin-x64/claude")
+      ? "bf40a5555c01e6afe6c028fbe0782f93580f4f0835fd5d13022e039ec76507e1"
+      : "e85547190ef8cd983033ba61b17194045a6fea00035da349efeabed86badacc9";
+    if (run("shasum", ["-a", "256", target]).stdout.split(" ")[0] !== expected) {
+      throw Error("Claude executable does not match the qualified runner digest");
+    }
+    if (authority !== "Developer ID Application: Anthropic PBC (Q6L2SF6YDW)" || teamIdentifier !== "Q6L2SF6YDW" ||
+        !lines.some(line => line.startsWith("Timestamp="))) {
+      throw new Error(`Invalid Anthropic signature on ${target}`);
+    }
+    return { authority, teamIdentifier, identifier };
+  }
   if (githubSignedCopilotFile(target)) {
     if (authority !== "Developer ID Application: GitHub (VEKTX9H2N7)" || teamIdentifier !== "VEKTX9H2N7" ||
         !lines.some(line => line.startsWith("Timestamp="))) {
@@ -252,6 +266,7 @@ function collectChecks(appPath) {
   });
 
   const expectedArchitectures = nodeBinary ? machOArchitectures(nodeBinary) : [];
+  checkProviders(join(appPath, "Contents/Resources/app-server/server"), expectedArchitectures.includes("x86_64") ? "x64" : "arm64");
   for (const arch of ["x64", "arm64"]) {
     const runner = join(appPath, "Contents/Resources/app-server/server/dist/vendor/paperclip-runner/bin", "darwin-" + arch, "paperclip-runnerd");
     if (!appServerMachOBinaries.includes(runner)) throw Error(`Missing native runner: ${runner}`);
@@ -280,6 +295,7 @@ function collectChecks(appPath) {
   if (!expectedArchitectures.includes(copilot.target === "darwin-x64" ? "x86_64" : "arm64")) {
     throw Error("Copilot target does not match packaged Node");
   }
+  if (!appServerMachOBinaries.some(isClaudeBinary)) throw Error("Missing native Claude executable");
   const checks = { copilot: [copilot] };
 
   for (const [label, targets] of namedChecks) {
@@ -326,6 +342,8 @@ const verification = {
   dmgArtifacts: [],
   zipArtifacts: [],
 };
+
+for (const zip of zipArtifacts) checkUpdateSize(zip);
 
 for (const appPath of appBundles) {
   if (requireStapled) {

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { checkUpdateSize } from "./macos-payload.mjs";
 import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename } from "node:path";
 import { join, resolve } from "node:path";
@@ -299,6 +300,7 @@ export function prepareMacosReleaseAssets({ inputRoot, outputDir, stagingPercent
     for (const file of manifest.files) {
       const sourcePath = findSourceFile(archDir, file.url);
       const targetPath = join(outputDir, file.url);
+      if (file.url.endsWith(".zip")) checkUpdateSize(sourcePath);
       cpSync(sourcePath, targetPath);
 
       const blockMapName = `${file.url}.blockmap`;
