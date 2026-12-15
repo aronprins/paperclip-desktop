@@ -1,6 +1,6 @@
 {
   "name": "paperclip-desktop",
-  "version": "2026.1207.0",
+  "version": "2026.1214.0",
   "private": true,
   "description": "Paperclip desktop application — Electron wrapper for the Paperclip server",
   "author": {
@@ -37,8 +37,8 @@
     "tree-kill": "^1.2.2"
   },
   "devDependencies": {
-    "@paperclipai/server": "2026.1207.0",
-    "@paperclipai/teams-catalog": "2026.1207.0",
+    "@paperclipai/server": "2026.1214.0",
+    "@paperclipai/teams-catalog": "2026.1214.0",
     "electron": "^41.10.7",
     "electron-builder": "^26.15.7",
     "typescript": "^5.7.3"

@@ -45,11 +45,11 @@ importers:
         version: 1.2.2
     devDependencies:
       '@paperclipai/server':
-        specifier: 2026.1207.0
-        version: 2026.1207.0(@noble/hashes@2.3.0)(@opentelemetry/resources@2.10.0(@opentelemetry/api@1.9.1))(bare-buffer@3.7.4)(kysely@0.28.17)(pg@8.20.0)(postgres@3.4.9)(sqlite3@5.1.7)
+        specifier: 2026.1214.0
+        version: 2026.1214.0(@noble/hashes@2.3.0)(@opentelemetry/resources@2.10.0(@opentelemetry/api@1.9.1))(bare-buffer@3.7.4)(kysely@0.28.17)(pg@8.20.0)(postgres@3.4.9)(sqlite3@5.1.7)
       '@paperclipai/teams-catalog':
-        specifier: 2026.1207.0
-        version: 2026.1207.0
+        specifier: 2026.1214.0
+        version: 2026.1214.0
       electron:
         specifier: ^41.10.7
         version: 41.10.7
@@ -1170,64 +1170,64 @@ packages:
     resolution: {integrity: sha512-/UhIkaZgPutTFmQ7RnIJGgDXZmtEJ7Dvi86xNTFWcnRxVRNk/aotsqDJYeEvDP+FSMB2SdW+pQzNMcWP0rwuNA==}
     engines: {node: '>=14'}
 
-  '@paperclipai/adapter-claude-local@2026.1207.0':
-    resolution: {integrity: sha512-eYkj4oeRHRX1PE162QlmxzCKGtAJv2UdnKtflJcprZ6dnHj6PTTkVfi8abfJSR29P30XJwQYw8fB53pXzA1l2w==}
+  '@paperclipai/adapter-claude-local@2026.1214.0':
+    resolution: {integrity: sha512-j4/MsOAkbnpkZ3LR77WNuxni8r7WmHvqIcX5/BuVR02YA+M3lwzj+XPDpaULcDt3jC48XrZhyBO0MTYWOOpaig==}
     engines: {node: '>=24.11.0'}
 
-  '@paperclipai/adapter-codex-local@2026.1207.0':
-    resolution: {integrity: sha512-mFWVf3lpLo2AhB6r2eiOBZmY9nAomo1saKMlQo59Ms2ScJvVkgOAlr9evOO0IQws0jJ264b60OKpCCNq/0gGHw==}
+  '@paperclipai/adapter-codex-local@2026.1214.0':
+    resolution: {integrity: sha512-FOzgximks+FxxUwn1BwGBG8CEpdFQzobPizscRaXLxBgQaKoZRXv0DB9gnpAaef0C7Xsq39A4cI7a45jsmE8CQ==}
     engines: {node: '>=24.11.0'}
 
-  '@paperclipai/adapter-cursor-cloud@2026.1207.0':
-    resolution: {integrity: sha512-A8RiFLAUphU0b5MeSNMg1xPcf2B20g0QiJ46XTAf7XLjcznUjfytg9QA4XSR9qbo+sXFvviFM9wU7mFAQgSSVA==}
+  '@paperclipai/adapter-cursor-cloud@2026.1214.0':
+    resolution: {integrity: sha512-BVC996hUz7D2d7wT0BTKCUrsoeE1ymIx6vlllDDIrW/O5UXB9uLLuFlbI+kGyK9rWhG66rctKzOoPFWfOODC4w==}
     engines: {node: '>=24.11.0'}
 
-  '@paperclipai/adapter-cursor-local@2026.1207.0':
-    resolution: {integrity: sha512-Ibxl+fKvbH0VwODBUiJFQuuYbzJvfPIDYGYiQM1r3Zt3i3h5mPnHnSIEJMtQMPPGbOuoK/HjF/rWGAmBScvTiw==}
+  '@paperclipai/adapter-cursor-local@2026.1214.0':
+    resolution: {integrity: sha512-TaZN9YT9nZGqChyHM/S4oLZE5k49Igy4j4F34dEqmiJkEwfn+Bfb7DITtW2mvRNVWnIOLrT7sCp/XAemk2wg+A==}
     engines: {node: '>=24.11.0'}
 
-  '@paperclipai/adapter-gemini-local@2026.1207.0':
-    resolution: {integrity: sha512-a/3ZFRK/77t7xRXX8BI1FeymfFsI0mhdju9ydUL45fyZ/NXbXqPLLxfvV0SmaMAfiXd0r7JVUXIWbC4QeMbglA==}
+  '@paperclipai/adapter-gemini-local@2026.1214.0':
+    resolution: {integrity: sha512-heStn2Bf/rllVH+lFWV2VOyO2bj1lG+hWbgscJq6H/MbRFTlxb6OFypT8//BJ/kL3VparnYXvvxIY9CKqi3Uzw==}
     engines: {node: '>=24.11.0'}
 
-  '@paperclipai/adapter-grok-local@2026.1207.0':
-    resolution: {integrity: sha512-irM1WrRiyNQ0RXmGEgIR/TrtI0oWgLkNvEuBEIC7nfS5RcbXU0W3EO+8xn1/RdzwCcF0i/7K1K4P20yhcFXodA==}
+  '@paperclipai/adapter-grok-local@2026.1214.0':
+    resolution: {integrity: sha512-a99qrkmc7SgsNO9a98YHrVZDNCnT2dcAwcHeknS1zQsB4m3wxlIhxRzBOlYVDA7WPpYnDCr3f2sF5NE5bj+HEg==}
     engines: {node: '>=24.11.0'}
 
-  '@paperclipai/adapter-kimi-local@2026.1207.0':
-    resolution: {integrity: sha512-3j5X6k9hdlucmp+/XSBrRw8kQnNt91yNJPX2/xxQJvCqKJpxSo5n3Ri756JMscsKWwjbTWJAgcWR98qBvjfSog==}
+  '@paperclipai/adapter-kimi-local@2026.1214.0':
+    resolution: {integrity: sha512-lFhMSPAtyR0ygBB+go6Ua2ILbTyhP5p3Pg+7TiDA+LVFevQBKpZ0ru4JrzFWWCW43FnONPC6P8dpw/cPp5/wUA==}
     engines: {node: '>=24.11.0'}
 
-  '@paperclipai/adapter-openclaw-gateway@2026.1207.0':
-    resolution: {integrity: sha512-7T/8JARvOS8uLlWqMlhkJR0xNv9blltjlxRffEWF6xiO0G85PJP+36Qjsc5YZf0b2muVGweOSht1ICRXP0kQ1Q==}
+  '@paperclipai/adapter-openclaw-gateway@2026.1214.0':
+    resolution: {integrity: sha512-auo5WL2ZeeIt8Ibl0qPcDGDSmFjzIthDveycfbAMPpW3Hnqg5oKbZ4PFF0yCD2HnviOBSOmmMZp+vqiHD2vWvg==}
     engines: {node: '>=24.11.0'}
 
-  '@paperclipai/adapter-opencode-local@2026.1207.0':
-    resolution: {integrity: sha512-LosNJVKnMHJG7NHRPszF0dVJ4DbsPBurOKvgIZ/hON+ETgW/V4VbG5XLOzYcDyWtD5k8UxyycHigIUpwn6Lu8g==}
+  '@paperclipai/adapter-opencode-local@2026.1214.0':
+    resolution: {integrity: sha512-LJskA8rZ6d7dPRVYttX7TiiFUmUZp+7V08po3xGJoHuxfQjPSWguSaMQtcS3fwUaeSIF3ReD9yTwbqloZi9M4w==}
     engines: {node: '>=24.11.0'}
 
-  '@paperclipai/adapter-pi-local@2026.1207.0':
-    resolution: {integrity: sha512-8jeNmq9zbuj6Kf8dp7mkJ9VdAyAkRb41ieveHwGDt90ZwApYqx0ilZ+ak0iMKwUKgBWWkjQy3Eia1pp+1VNISw==}
+  '@paperclipai/adapter-pi-local@2026.1214.0':
+    resolution: {integrity: sha512-8l/GsF+KNXzoUi5eWaXk8kF91ZSNPIZF4FmcqeijNCVALdi+VxntjkPn6hxRV1kOVi8vNgPUFKOAjnVbk0hhhA==}
     engines: {node: '>=24.11.0'}
 
-  '@paperclipai/adapter-utils@2026.1207.0':
-    resolution: {integrity: sha512-qjcXGVsYW6f6JOP7AvR38XCFKOo7SLPE96ihS3fhOH+eEwGO4TzcwKJSUlfUi/D+pcvlxyqRR6soikdP0vuxSA==}
+  '@paperclipai/adapter-utils@2026.1214.0':
+    resolution: {integrity: sha512-aC89Tvt65sYz+Q4ixOGw1JULIe+PD7beIjHR9G1zCCeSoHZTLKfVgVyMZbXPXPQPaDPbYaJt+Q4KWCvLgYbIwg==}
     engines: {node: '>=24.11.0'}
     bundledDependencies:
       - acpx
 
-  '@paperclipai/db@2026.1207.0':
-    resolution: {integrity: sha512-qF+11FN29+hmH1ni8IDPurZeoFdlZMTUE6OyxCzcwMyMFnT+qQ5VEDE1ujdTZx50+UJ6yZ1Q0rBH5DjX3GbGCA==}
+  '@paperclipai/db@2026.1214.0':
+    resolution: {integrity: sha512-AfCiJII/qENKjQwwT+jxp4tKHLRGUqDMyjNakHCdnewVqrX0L1Iz1iMc4H6kY7QJw3JxVPvQ9wzyiuB8M3PORQ==}
     engines: {node: '>=24.11.0'}
     bundledDependencies:
       - embedded-postgres
 
-  '@paperclipai/hermes-paperclip-adapter@2026.1207.0':
-    resolution: {integrity: sha512-dHq+qCcBNd5IG7khUlWD2kpPuWx7r5kVvJYZMRjFR7e+WGQf6oV7urKsQSwpEjueD/k5a5nhsVkc3dCPaGad/g==}
+  '@paperclipai/hermes-paperclip-adapter@2026.1214.0':
+    resolution: {integrity: sha512-0Xn0HM03bi/rty2GTG8vn0lca+GdWXPa2UBjCqwkVAQDXdEEb+ZWhKlo0galS05JqFuIqf+lwHKhkALZySKDHw==}
     engines: {node: '>=24.11.0'}
 
-  '@paperclipai/plugin-sdk@2026.1207.0':
-    resolution: {integrity: sha512-Ys2gPq1qdSU0EUQADLpL5s7/dzl+gWpmGatp5AdCPcXFWy/IflPwIgK6k7nkMvSucRzJ+tqqsYi2yYoc9RSmCA==}
+  '@paperclipai/plugin-sdk@2026.1214.0':
+    resolution: {integrity: sha512-i8FX4DfadOz7GlvV6tonh31PsAHwIxyVgkmlw8FgHiqImzKzchruQgliQ2ZjjSzqkTuwFGqEv5kycqp6MGZ7vA==}
     engines: {node: '>=24.11.0'}
     hasBin: true
     peerDependencies:
@@ -1236,8 +1236,8 @@ packages:
       react:
         optional: true
 
-  '@paperclipai/server@2026.1207.0':
-    resolution: {integrity: sha512-c+jVyRTRAffVDZyeYFRhvRq5OJgUG80FsR2zJYMed+O2PKSww57QoXWocfKuUuawn5gX2KSCWXnwQZdWH/2wcg==}
+  '@paperclipai/server@2026.1214.0':
+    resolution: {integrity: sha512-vL2KB8/tnUkCx2CzRKWVE4B0sYVnTVkxilsyC2PuayjH8/v7EE/0qAvpJtwPdUyId2jGdldvGdt73yukNWVjIA==}
     engines: {node: '>=24.11.0'}
     peerDependencies:
       '@opentelemetry/auto-instrumentations-node': 0.79.0
@@ -1276,16 +1276,16 @@ packages:
       - '@discordjs/ws'
       - acpx
 
-  '@paperclipai/shared@2026.1207.0':
-    resolution: {integrity: sha512-seVJcUFE2+BCcNHnpKXZuz3sy6eHFirRmA2B0z6+cFauY4dgfpNLC+b4fUGWDYyvXVrhXj/O0oiXUt2+DYLdAg==}
+  '@paperclipai/shared@2026.1214.0':
+    resolution: {integrity: sha512-TrywwTZdwqXHL294ZmPKw+Jebzbew6+V6pYWQX8XsMZbWyv02AVji99K07a2Fw7Qoo5h1Pe6FPlUr5eBKn0yNQ==}
     engines: {node: '>=24.11.0'}
 
-  '@paperclipai/skills-catalog@2026.1207.0':
-    resolution: {integrity: sha512-c5KcbV+/ii5idMMx7bwyW3q+3qoBLPeBXZMBHay5tvqAjSWBhRlUl6goZX3Ez9DHqkP2zlVr/LIv7nwIRUiNjQ==}
+  '@paperclipai/skills-catalog@2026.1214.0':
+    resolution: {integrity: sha512-yIwFX/9iKf/dvzm6QrsF9qSp5doVHcwNXIh4ZzaxFK9Dj0fYjM7M+BGgmiYmoS9XwxFW1VcMhple4uvWIaxLuQ==}
     engines: {node: '>=24.11.0'}
 
-  '@paperclipai/teams-catalog@2026.1207.0':
-    resolution: {integrity: sha512-M2jiokSeZBHHGyNclrHNVe9aQ1D/WcskXFRIvvIioqpu+t53m5dftRfMQfjoC19tMlV8gGgYoRwAn+MLA92TZA==}
+  '@paperclipai/teams-catalog@2026.1214.0':
+    resolution: {integrity: sha512-xuNbewdGij8UUJM+YvaZ3iAk6jGrbvQanrmBK3NqloJPHGh8HLqWMP/YOwyHdDQdEJ3mPgsF4FbGemZnK/d+Dg==}
     engines: {node: '>=24.11.0'}
 
   '@peculiar/asn1-schema@2.9.4':
@@ -1358,13 +1358,6 @@ packages:
     resolution: {integrity: sha512-t09vSN3MdfsyCHoFcTRCH/iUtG7OJ0CsjzB8cjAmKc/va/kIgeDI/TxsigdncE/4be734m0cvIYwNaV4i2XqAw==}
     engines: {node: '>=10'}
 
-  '@smithy/core@3.33.3':
-    resolution: {integrity: sha512-CsOeKq/9kA3y6VJHt+/+VTCtBaxJ4OTFpgrjIUhPpDIKxBci1k2bJaQASF2h/ELWrulGp+t97DZ0mevfAD8idg==}
-    engines: {node: '>=18.0.0'}
-    deprecated: |-
-      Deprecated due to a bug in custom logger data redaction. Upgrade to the latest version. If you used a custom logger with this
-        version, review your logs and rotate any credentials or other secrets. See https://github.com/aws/aws-sdk-js-v3/issues/8393.
-
   '@smithy/core@3.42.1':
     resolution: {integrity: sha512-j+w0qglaXu1XIrNyhKS/rPr4nMghZ0/xmiVMJnNiWMvAV8JYSLaht8xGMUPMM6FMjfb952H8kuGBvfhwm/t4FQ==}
     engines: {node: '>=18.0.0'}
@@ -1387,10 +1380,6 @@ packages:
 
   '@smithy/signature-v4@5.7.6':
     resolution: {integrity: sha512-pUD4rYByPT0JzealoFbIO5XkyeJxYjrXCjMAdKL16pOKH4aVIY3PnD3RUfWrHv0/NLxQDV4r/uS6RVDdB3sANw==}
-    engines: {node: '>=18.0.0'}
-
-  '@smithy/types@4.17.2':
-    resolution: {integrity: sha512-FOKpVZob9MPTn2znRzGrnsMHv7BOsKVw3XiP/cOyYLDVZ9qKp4nifIiSCuUU/fIj5Vu0UOAxCFr+qRAtG0NUkA==}
     engines: {node: '>=18.0.0'}
 
   '@smithy/types@4.21.0':
@@ -5115,73 +5104,73 @@ snapshots:
 
   '@opentelemetry/semantic-conventions@1.41.1': {}
 
-  '@paperclipai/adapter-claude-local@2026.1207.0(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(zod@4.6.7)':
+  '@paperclipai/adapter-claude-local@2026.1214.0(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(zod@4.6.7)':
     dependencies:
       '@agentclientprotocol/claude-agent-acp': 0.73.0(@anthropic-ai/sdk@0.129.0(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))
       '@anthropic-ai/sdk': 0.129.0(zod@4.6.7)
-      '@paperclipai/adapter-utils': 2026.1207.0
-      '@paperclipai/shared': 2026.1207.0
+      '@paperclipai/adapter-utils': 2026.1214.0
+      '@paperclipai/shared': 2026.1214.0
       picocolors: 1.1.1
     transitivePeerDependencies:
       - '@modelcontextprotocol/sdk'
       - zod
 
-  '@paperclipai/adapter-codex-local@2026.1207.0':
+  '@paperclipai/adapter-codex-local@2026.1214.0':
     dependencies:
       '@agentclientprotocol/codex-acp': 1.6.2
-      '@paperclipai/adapter-utils': 2026.1207.0
-      '@paperclipai/shared': 2026.1207.0
+      '@paperclipai/adapter-utils': 2026.1214.0
+      '@paperclipai/shared': 2026.1214.0
       picocolors: 1.1.1
 
-  '@paperclipai/adapter-cursor-cloud@2026.1207.0':
+  '@paperclipai/adapter-cursor-cloud@2026.1214.0':
     dependencies:
       '@cursor/sdk': 1.0.28
-      '@paperclipai/adapter-utils': 2026.1207.0
+      '@paperclipai/adapter-utils': 2026.1214.0
       picocolors: 1.1.1
 
-  '@paperclipai/adapter-cursor-local@2026.1207.0':
+  '@paperclipai/adapter-cursor-local@2026.1214.0':
     dependencies:
-      '@paperclipai/adapter-utils': 2026.1207.0
+      '@paperclipai/adapter-utils': 2026.1214.0
       picocolors: 1.1.1
 
-  '@paperclipai/adapter-gemini-local@2026.1207.0':
+  '@paperclipai/adapter-gemini-local@2026.1214.0':
     dependencies:
-      '@paperclipai/adapter-utils': 2026.1207.0
+      '@paperclipai/adapter-utils': 2026.1214.0
       picocolors: 1.1.1
 
-  '@paperclipai/adapter-grok-local@2026.1207.0':
+  '@paperclipai/adapter-grok-local@2026.1214.0':
     dependencies:
-      '@paperclipai/adapter-utils': 2026.1207.0
-      '@paperclipai/shared': 2026.1207.0
+      '@paperclipai/adapter-utils': 2026.1214.0
+      '@paperclipai/shared': 2026.1214.0
       picocolors: 1.1.1
 
-  '@paperclipai/adapter-kimi-local@2026.1207.0':
+  '@paperclipai/adapter-kimi-local@2026.1214.0':
     dependencies:
-      '@paperclipai/adapter-utils': 2026.1207.0
+      '@paperclipai/adapter-utils': 2026.1214.0
       picocolors: 1.1.1
 
-  '@paperclipai/adapter-openclaw-gateway@2026.1207.0':
+  '@paperclipai/adapter-openclaw-gateway@2026.1214.0':
     dependencies:
-      '@paperclipai/adapter-utils': 2026.1207.0
+      '@paperclipai/adapter-utils': 2026.1214.0
       picocolors: 1.1.1
       ws: 8.23.2
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
 
-  '@paperclipai/adapter-opencode-local@2026.1207.0':
+  '@paperclipai/adapter-opencode-local@2026.1214.0':
     dependencies:
-      '@paperclipai/adapter-utils': 2026.1207.0
+      '@paperclipai/adapter-utils': 2026.1214.0
       picocolors: 1.1.1
 
-  '@paperclipai/adapter-pi-local@2026.1207.0':
+  '@paperclipai/adapter-pi-local@2026.1214.0':
     dependencies:
-      '@paperclipai/adapter-utils': 2026.1207.0
+      '@paperclipai/adapter-utils': 2026.1214.0
       picocolors: 1.1.1
 
-  '@paperclipai/adapter-utils@2026.1207.0':
+  '@paperclipai/adapter-utils@2026.1214.0':
     dependencies:
-      '@paperclipai/shared': 2026.1207.0
+      '@paperclipai/shared': 2026.1214.0
       picocolors: 1.1.1
       smol-toml: 1.9.1
     optionalDependencies:
@@ -5212,9 +5201,9 @@ snapshots:
       '@esbuild/win32-ia32': 0.28.2
       '@esbuild/win32-x64': 0.28.2
 
-  '@paperclipai/db@2026.1207.0(@opentelemetry/api@1.9.1)(kysely@0.28.17)(pg@8.20.0)(sqlite3@5.1.7)':
+  '@paperclipai/db@2026.1214.0(@opentelemetry/api@1.9.1)(kysely@0.28.17)(pg@8.20.0)(sqlite3@5.1.7)':
     dependencies:
-      '@paperclipai/shared': 2026.1207.0
+      '@paperclipai/shared': 2026.1214.0
       drizzle-orm: 0.45.2(@opentelemetry/api@1.9.1)(kysely@0.28.17)(pg@8.20.0)(postgres@3.4.9)(sqlite3@5.1.7)
       postgres: 3.4.9
     optionalDependencies:
@@ -5256,17 +5245,17 @@ snapshots:
       - sql.js
       - sqlite3
 
-  '@paperclipai/hermes-paperclip-adapter@2026.1207.0':
+  '@paperclipai/hermes-paperclip-adapter@2026.1214.0':
     dependencies:
-      '@paperclipai/adapter-utils': 2026.1207.0
+      '@paperclipai/adapter-utils': 2026.1214.0
       picocolors: 1.1.1
 
-  '@paperclipai/plugin-sdk@2026.1207.0':
+  '@paperclipai/plugin-sdk@2026.1214.0':
     dependencies:
-      '@paperclipai/shared': 2026.1207.0
+      '@paperclipai/shared': 2026.1214.0
       zod: 4.6.7
 
-  '@paperclipai/server@2026.1207.0(@noble/hashes@2.3.0)(@opentelemetry/resources@2.10.0(@opentelemetry/api@1.9.1))(bare-buffer@3.7.4)(kysely@0.28.17)(pg@8.20.0)(postgres@3.4.9)(sqlite3@5.1.7)':
+  '@paperclipai/server@2026.1214.0(@noble/hashes@2.3.0)(@opentelemetry/resources@2.10.0(@opentelemetry/api@1.9.1))(bare-buffer@3.7.4)(kysely@0.28.17)(pg@8.20.0)(postgres@3.4.9)(sqlite3@5.1.7)':
     dependencies:
       '@1password/sdk': 0.5.0
       '@agentclientprotocol/sdk': 1.9.0(zod@4.6.7)
@@ -5283,22 +5272,22 @@ snapshots:
       '@openrouter/ai-sdk-provider': 3.1.0(ai@7.0.130(zod@4.6.7))(zod@4.6.7)
       '@opentelemetry/api': 1.9.1
       '@opentelemetry/otlp-transformer': 0.221.0(@opentelemetry/api@1.9.1)
-      '@paperclipai/adapter-claude-local': 2026.1207.0(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(zod@4.6.7)
-      '@paperclipai/adapter-codex-local': 2026.1207.0
-      '@paperclipai/adapter-cursor-cloud': 2026.1207.0
-      '@paperclipai/adapter-cursor-local': 2026.1207.0
-      '@paperclipai/adapter-gemini-local': 2026.1207.0
-      '@paperclipai/adapter-grok-local': 2026.1207.0
-      '@paperclipai/adapter-kimi-local': 2026.1207.0
-      '@paperclipai/adapter-openclaw-gateway': 2026.1207.0
-      '@paperclipai/adapter-opencode-local': 2026.1207.0
-      '@paperclipai/adapter-pi-local': 2026.1207.0
-      '@paperclipai/adapter-utils': 2026.1207.0
-      '@paperclipai/db': 2026.1207.0(@opentelemetry/api@1.9.1)(kysely@0.28.17)(pg@8.20.0)(sqlite3@5.1.7)
-      '@paperclipai/hermes-paperclip-adapter': 2026.1207.0
-      '@paperclipai/plugin-sdk': 2026.1207.0
-      '@paperclipai/shared': 2026.1207.0
-      '@paperclipai/skills-catalog': 2026.1207.0
+      '@paperclipai/adapter-claude-local': 2026.1214.0(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(zod@4.6.7)
+      '@paperclipai/adapter-codex-local': 2026.1214.0
+      '@paperclipai/adapter-cursor-cloud': 2026.1214.0
+      '@paperclipai/adapter-cursor-local': 2026.1214.0
+      '@paperclipai/adapter-gemini-local': 2026.1214.0
+      '@paperclipai/adapter-grok-local': 2026.1214.0
+      '@paperclipai/adapter-kimi-local': 2026.1214.0
+      '@paperclipai/adapter-openclaw-gateway': 2026.1214.0
+      '@paperclipai/adapter-opencode-local': 2026.1214.0
+      '@paperclipai/adapter-pi-local': 2026.1214.0
+      '@paperclipai/adapter-utils': 2026.1214.0
+      '@paperclipai/db': 2026.1214.0(@opentelemetry/api@1.9.1)(kysely@0.28.17)(pg@8.20.0)(sqlite3@5.1.7)
+      '@paperclipai/hermes-paperclip-adapter': 2026.1214.0
+      '@paperclipai/plugin-sdk': 2026.1214.0
+      '@paperclipai/shared': 2026.1214.0
+      '@paperclipai/skills-catalog': 2026.1214.0
       '@photon-ai/advanced-imessage': 2.2.0(@grpc/grpc-js@1.14.5)(nice-grpc-common@2.0.4)(nice-grpc@2.1.17)
       '@vercel/connect': 2.3.3(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(ai@7.0.130(zod@4.6.7))(better-auth@1.7.16(@opentelemetry/api@1.9.1)(drizzle-orm@0.45.2(@opentelemetry/api@1.9.1)(kysely@0.28.17)(pg@8.20.0)(postgres@3.4.9)(sqlite3@5.1.7))(pg@8.20.0))
       acorn: 8.18.0
@@ -5440,16 +5429,16 @@ snapshots:
       - vue
       - workflow
 
-  '@paperclipai/shared@2026.1207.0':
+  '@paperclipai/shared@2026.1214.0':
     dependencies:
       three: 0.185.1
       zod: 4.6.7
 
-  '@paperclipai/skills-catalog@2026.1207.0':
+  '@paperclipai/skills-catalog@2026.1214.0':
     dependencies:
-      '@paperclipai/shared': 2026.1207.0
+      '@paperclipai/shared': 2026.1214.0
 
-  '@paperclipai/teams-catalog@2026.1207.0': {}
+  '@paperclipai/teams-catalog@2026.1214.0': {}
 
   '@peculiar/asn1-schema@2.9.4':
     dependencies:
@@ -5511,11 +5500,6 @@ snapshots:
 
   '@sindresorhus/is@4.6.0': {}
 
-  '@smithy/core@3.33.3':
-    dependencies:
-      '@smithy/types': 4.17.2
-      tslib: 2.8.1
-
   '@smithy/core@3.42.1':
     dependencies:
       '@smithy/types': 4.21.0
@@ -5529,7 +5513,7 @@ snapshots:
 
   '@smithy/eventstream-codec@4.5.2':
     dependencies:
-      '@smithy/core': 3.33.3
+      '@smithy/core': 3.42.1
       tslib: 2.8.1
 
   '@smithy/fetch-http-handler@5.8.1':
@@ -5550,17 +5534,13 @@ snapshots:
       '@smithy/types': 4.21.0
       tslib: 2.8.1
 
-  '@smithy/types@4.17.2':
-    dependencies:
-      tslib: 2.8.1
-
   '@smithy/types@4.21.0':
     dependencies:
       tslib: 2.8.1
 
   '@smithy/util-utf8@4.5.2':
     dependencies:
-      '@smithy/core': 3.33.3
+      '@smithy/core': 3.42.1
       tslib: 2.8.1
 
   '@stablelib/base64@1.0.1': {}

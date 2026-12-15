@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-// Temporary Desktop fix for @paperclipai/server 2026.1207.0. On upgrade,
+// Temporary Desktop fix for @paperclipai/server 2026.1207.0 and 2026.1214.0. On upgrade,
 // rerun smoke-workspace-recovery.mjs on upstream before retiring or rebasing.
 const original = "5b7d32903d09b6eeef6cdb8b2b36dbbe8c509d1e1d68ebd9f3bced53115518de";
 const patched = "8bb47fd4f6ee705e8f69d69f52fd52cd2ccf9cbbc8629e18913dac37cd08425f";
