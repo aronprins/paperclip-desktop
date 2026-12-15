@@ -13,7 +13,8 @@ It documents the safe default stable release path now in use:
 7. staple the approved app bundles locally
 8. repackage final notarized ZIP/DMG assets from the stapled apps
 9. verify the final notarized outputs
-10. replace the draft assets, smoke-test the final ZIPs natively, and publish only after every check passes
+10. smoke-test the final draft ZIPs natively and publish the verified draft in place after approval
+11. verify public downloads, monitor issues and clean up local build files
 
 This avoids:
 
@@ -60,7 +61,6 @@ Default style:
 - a `What’s new` section with the most user-visible changes
 - the bundled upstream Paperclip version
 - a short macOS trust/distribution note
-- an optional rollout note if `stagingPercentage` is being used
 
 Use plain language. Prefer user impact over implementation detail.
 
@@ -102,13 +102,6 @@ macOS:
 - Signed with Developer ID
 - Notarized by Apple
 - Stapled and repackaged from the approved notarized app bundles
-```
-
-If a staged rollout is being used, append:
-
-```md
-Rollout:
-- This update is rolling out gradually to macOS users.
 ```
 
 Avoid:
@@ -474,26 +467,11 @@ node scripts/prepare-macos-release-assets.mjs \
   --output-dir release/notarized-macos/release-assets
 ```
 
-This is the first point at which `latest-mac.yml` is allowed to be published.
+### Automatic updates for stable releases
 
-Optional staged rollout:
+Keep the manifest private until Step 10. Omit `--staging-percentage` and confirm the merged `latest-mac.yml` has no `stagingPercentage` field. Publishing the approved stable draft as latest makes the update available to all eligible Macs. Desktop checks at startup and every four hours while running, downloads the update and prompts for a restart. No percentage changes or scheduled promotions are needed.
 
-If you want the new stable version to reach only a subset of users at first, set a rollout percentage while generating the final merged `latest-mac.yml`:
-
-```bash
-node scripts/prepare-macos-release-assets.mjs \
-  --input-root release/notarized-macos \
-  --output-dir release/notarized-macos/release-assets \
-  --staging-percentage 10
-```
-
-Example values:
-
-- `10` for a 10% rollout
-- `25` for a 25% rollout
-- `100` for full rollout
-
-Only change the rollout percentage on the final notarized release assets.
+The three-day rollout for v2026.1207.0 is a one-time exception. Its automation must stop when complete, paused or superseded. Never carry it forward to another tag.
 
 ## Step 9: Verify The Final Notarized Outputs
 
@@ -557,24 +535,39 @@ pnpm smoke:mac:packaged -- --app "$FINAL_SMOKE_ARM64_DIR/Paperclip Desktop.app"
 
 Dispatch `smoke-packaged-macos.yml` again for the other architecture, using the same command as Step 4. The workflow now downloads the replaced, final ZIP from the draft release. Both final architectures must pass on native hardware.
 
-Do not modify or regenerate `release/notarized-macos/release-assets` after these smoke tests. Publish the draft by rerunning the final upload from that unchanged directory with `--publish`:
+### Publish the verified draft in place
+
+Review open issues and recent comments against the pause criteria below. Confirm the tag points to the approved commit, the release is still a stable draft, the notes are final and both native tests passed. Save the final manifest and SHA-256 checksums outside the build tree. Compare all nine uploaded assets by name, upload state and SHA-256 digest with the local files, including both architectures’ ZIPs, DMGs and blockmaps. Check the manifest version, file sizes and SHA-512 hashes against those downloads. Stop on any discrepancy or missing digest.
+
+After publication approval, publish the existing draft once. The upload helper uses `--clobber`, so rerunning it with `--publish` would replace the tested files.
 
 ```bash
-pnpm publish-release-assets:mac -- \
-  --mode final \
-  --tag v<DESKTOP_VERSION> \
-  --input-dir release/notarized-macos/release-assets \
-  --notes-file /path/to/final-notes.md \
-  --publish
+gh release edit 'v<DESKTOP_VERSION>' --draft=false --latest --notes-file /path/to/final-notes.md
 ```
 
-At that point the public release is:
+Set `OPERATOR_DIR` to an existing private directory for this version before running the checks. Confirm GitHub lists the expected tag as latest, public and stable. Compare all nine public asset digests again. Download the public updater feed without credentials and compare it byte for byte with the verified manifest. Keep the release URL, timestamp, checksums, feed, smoke results and Apple acceptance records in the private operator directory.
 
-- signed
-- notarized
-- stapled
-- repackaged from the approved notarized app bundles
-- visible to auto-update clients only after the final notarized assets exist
+```bash
+gh api repos/aronprins/paperclip-desktop/releases/latest --jq '{tag_name,draft,prerelease,assets:[.assets[]|{name,state,digest}]}'
+curl -fsSL https://github.com/aronprins/paperclip-desktop/releases/latest/download/latest-mac.yml -o "${OPERATOR_DIR:?Set OPERATOR_DIR}/live-latest-mac.yml" && \
+  cmp release/notarized-macos/release-assets/latest-mac.yml "$OPERATOR_DIR/live-latest-mac.yml"
+```
+
+If verification fails, retain the build files and investigate immediately.
+
+## Step 11: Monitor Issues And Decide When To Pause
+
+Check [GitHub issues](https://github.com/aronprins/paperclip-desktop/issues) before publication and every four hours afterward. The ongoing monitor is read-only. Check that it is enabled and succeeding. If unavailable, review manually from the last successful check, including reopened or closed reports and new comments on older issues. Record affected versions, architecture, severity and links. Treat a failed check as a gap in coverage.
+
+- Hold publication for credible data loss, failed backup or migration, a security regression, broken update or startup, or a serious login or agent failure. Escalate immediately even if only one user reports data loss. Triage minor or unrelated issues separately.
+- After publication, alert the operator immediately for the same problems. With operator approval, suspend new update discovery by saving and withdrawing the affected release’s `latest-mac.yml`. Verify the public feed no longer offers the affected version. Manual downloads and already downloaded updates can still be used. Warn users when needed.
+- Preserve current data and backups. Never automatically downgrade migrated instances. Resume only after the cause is understood, the fix and recovery path pass isolated checks on affected systems, and the operator approves. Publish a higher fixed version if binaries changed.
+
+## Step 12: Clean Up Local Release Files
+
+After public verification, record free space with `df -h .` and inspect release directories with `du -sh release/*`. Retain the private operator evidence. Eject test disk images and quit test processes. Remove only this release’s confirmed duplicate build outputs, downloaded archives, temporary extraction directories and disposable test binaries. Verify each test app’s path, bundle identifier and version before removal.
+
+Keep installed production apps, user and rehearsal data, Paperclip homes, external workspaces, credentials and all backups intact. Upgrade snapshot removal follows the separate user-confirmation process in Step 1. Leave uncertain files in place. Recheck free space and `git status --short`, then record what was removed and any outstanding issues.
 
 ## Optional: Run The Build Workflow Manually For Verification Only
 
@@ -632,10 +625,11 @@ For the common case, use this order:
 10. monitor until both are `Accepted`
 11. staple the exact local `.app` bundles
 12. repackage notarized ZIP/DMG
-13. prepare and verify the final merged mac updater bundle, optionally with `--staging-percentage <N>`
+13. prepare and verify the final merged mac updater bundle without a percentage limit
 14. upload final assets including `latest-mac.yml` while keeping the release as a draft
 15. smoke-test the exact final ZIPs on native hardware, locally for the host architecture and in CI for the other
-16. publish the draft release from the unchanged, verified final asset directory
+16. verify all nine draft digests, obtain approval and publish the existing draft in place
+17. verify the live feed and public digests, check issue monitoring and clean up local builds
 
 ## Guardrails
 
@@ -652,7 +646,7 @@ For the common case, use this order:
 - Do not publish a stable GitHub release before the final notarized assets are uploaded.
 - Do not use a public release plus `latest-mac.yml` as a staging mechanism.
 - Do not run `Release Desktop` against a stable version tag unless you intentionally want it to publish final release assets.
-- Do not change `stagingPercentage` on pre-notarization assets.
+- Do not schedule percentage increases for new releases.
 - Do not launch packaged release candidates directly against normal app data. Use `scripts/smoke-test-packaged-macos.mjs`, which requires isolated `userData` and `PAPERCLIP_HOME` paths.
 - Do not replace the draft-asset API download in the smoke or notarization workflows with `gh release download <TAG>` unless the replacement is proven against a draft release.
 

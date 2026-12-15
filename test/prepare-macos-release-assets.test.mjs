@@ -40,7 +40,7 @@ function writeArchFixture(rootDir, arch, { zipName, dmgName, zipSha, dmgSha, rel
   );
 }
 
-test("prepareMacosReleaseAssets merges both architectures and preserves manifest metadata", () => {
+test("prepareMacosReleaseAssets merges both architectures without inheriting a rollout limit", () => {
   const tempRoot = mkdtempSync(join(tmpdir(), "paperclip-release-assets-test-"));
   const inputRoot = join(tempRoot, "input");
   const outputDir = join(tempRoot, "output");
@@ -66,7 +66,7 @@ test("prepareMacosReleaseAssets merges both architectures and preserves manifest
 
     const manifest = readFileSync(join(outputDir, "latest-mac.yml"), "utf8");
     assert.match(manifest, /minimumSystemVersion: 13\.0\.0/);
-    assert.match(manifest, /stagingPercentage: 25/);
+    assert.doesNotMatch(manifest, /stagingPercentage/);
     assert.match(manifest, /Paperclip-Desktop-1\.2\.3-mac\.zip/);
     assert.match(manifest, /Paperclip-Desktop-1\.2\.3-arm64-mac\.zip/);
     assert.match(manifest, /releaseDate: '2026-04-05T11:00:00\.000Z'/);

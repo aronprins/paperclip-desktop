@@ -322,6 +322,8 @@ export function prepareMacosReleaseAssets({ inputRoot, outputDir, stagingPercent
     releaseDate: latestDate(manifests.map(({ manifest }) => manifest.releaseDate)),
   };
 
+  // A rollout limit must be explicit for this release. Never inherit one from a build.
+  delete mergedManifest.stagingPercentage;
   if (stagingPercentage != null) {
     mergedManifest.stagingPercentage = stagingPercentage;
   }
